@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vending Machine</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #d0f0ff;
+      display: flex;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .vending-machine {
+      background: #222;
+      border-radius: 15px;
+      padding: 20px;
+      width: 400px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.5);
+      color: white;
+    }
+
+    .machine-header {
+      background: #444;
+      padding: 15px;
+      border-radius: 10px;
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    .machine-header h1 {
+      margin: 0;
+      font-size: 1.8em;
+      color: #ffcc00;
+    }
+
+    .display-panel {
+      background: #000;
+      color: #0f0;
+      padding: 10px;
+      font-weight: bold;
+      border-radius: 5px;
+      margin-bottom: 15px;
+      text-align: center;
+    }
+
+    .coins {
+      display: flex;
+      justify-content: space-around;
+      margin-bottom: 15px;
+    }
+
+    .coins button {
+      background-color: #ff6f61;
+      border: none;
+      color: white;
+      padding: 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: transform 0.2s, background-color 0.2s;
+    }
+
+    .coins button:hover {
+      background-color: #ff3b2e;
+      transform: scale(1.1);
+    }
+
+    .machine-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      background: #111;
+      padding: 10px;
+      border-radius: 10px;
+    }
+
+    .item {
+      background: #333;
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+      transition: transform 0.3s, box-shadow 0.3s;
+      cursor: pointer;
+      color: white;
+    }
+
+    .item:hover {
+      transform: scale(1.05);
+      box-shadow: 0 0 15px rgba(255,255,0,0.7);
+    }
+
+    .item img {
+      width: 80px;
+      height: 80px;
+      object-fit: contain;
+      margin-bottom: 5px;
+    }
+
+    .item button {
+      margin-top: 5px;
+      background: #ffcc00;
+      border: none;
+      padding: 5px;
+      border-radius: 5px;
+      cursor: pointer;
+      color: black;
+      font-weight: bold;
+    }
+
+    .item button:hover {
+      background: #ffee66;
+      transform: scale(1.1);
+    }
+
+    #thankYouMessage {
+      margin: 10px 0;
+      font-size: 1.2em;
+      font-weight: bold;
+      color: #0f0;
+      opacity: 0;
+      transition: opacity 0.5s;
+      text-align: center;
+    }
+
+    #thankYouMessage.show {
+      opacity: 1;
+    }
+
+    .change {
+      font-weight: bold;
+      margin: 10px 0;
+      text-align: center;
+      color: #0f0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="vending-machine">
+  <div class="machine-header">
+    <h1>VENDING MACHINE</h1>
+  </div>
+
+  <div class="display-panel" id="balanceDisplay">Balance: $0</div>
+  <div class="change" id="changeDisplay">Change Returned: $0</div>
+  <div id="thankYouMessage">Thank you for your purchase!</div>
+
+  <div class="coins">
+    <button onclick="insertCoin(5)">5</button>
+    <button onclick="insertCoin(10)">10</button>
+    <button onclick="insertCoin(50)">50</button>
+    <button onclick="insertCoin(100)">100</button>
+    <button onclick="returnCoins()">Return</button>
+  </div>
+
+  <div class="machine-grid" id="machine"></div>
+</div>
+
+<script>
+const PRODUCTS = [
+  { id: 'p4', name: 'Potato Chips', price: 30, stock: 5, img: 'https://cdn11.bigcommerce.com/s-840m18ew7o/images/stencil/1280x1280/products/3248/4866/44359__19670.1592331568.jpg?c=1' },
+  { id: 'p5', name: 'Chocolate', price: 25, stock: 10, img: 'https://cdn11.bigcommerce.com/s-oyt6pom1dt/images/stencil/1280x1280/products/3427/6217/milk-chocolate-new-packaging__21436.1693586319.jpg?c=1' },
+  { id: 'p6', name: 'Water', price: 20, stock: 12, img: 'https://www.icemountainwater.com/sites/g/files/zmtnxh171/files/2022-10/ice_mountain-spring-water-product-detail--1.5L-single.png' }
+];
+
+let balance = 0;
+const container = document.getElementById('machine');
+const balanceDisplay = document.getElementById('balanceDisplay');
+const changeDisplay = document.getElementById('changeDisplay');
+const thankYouMessage = document.getElementById('thankYouMessage');
+
+function updateBalance() {
+  balanceDisplay.textContent = `Balance: $${balance}`;
+}
+
+function insertCoin(amount) {
+  balance += amount;
+  updateBalance();
+}
+
+function returnCoins() {
+  displayChange(balance);
+  balance = 0;
+  updateBalance();
+}
+
+function renderProducts() {
+  container.innerHTML = '';
+  PRODUCTS.forEach(product => {
+    const div = document.createElement('div');
+    div.className = 'item';
+    div.innerHTML = `
+      <img src="${product.img}" alt="${product.name}">
+      <h3>${product.name}</h3>
+      <p>Price: $${product.price}</p>
+      <p>Stock: ${product.stock}</p>
+      <button onclick="buyProduct('${product.id}')">Buy</button>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function buyProduct(id) {
+  const product = PRODUCTS.find(p => p.id === id);
+  if (product.stock <= 0) { alert(`${product.name} out of stock!`); return; }
+  if (balance < product.price) { alert(`Insert $${product.price - balance} more.`); return; }
+
+  product.stock--;
+  const change = balance - product.price;
+  displayChange(change);
+  balance = 0;
+  updateBalance();
+  renderProducts();
+  showThankYou();
+}
+
+function displayChange(amount) {
+  if(amount === 0) { changeDisplay.textContent = `Change Returned: $0`; return; }
+  const coins = [100, 50, 10, 5];
+  let remaining = amount;
+  let result = [];
+  coins.forEach(coin => {
+    if(remaining >= coin){
+      const count = Math.floor(remaining/coin);
+      remaining -= count*coin;
+      result.push(`${coin}x${count}`);
+    }
+  });
+  changeDisplay.textContent = `Change Returned: $${amount} → ${result.join(' ')}`;
+}
+
+function showThankYou() {
+  thankYouMessage.classList.add('show');
+  setTimeout(() => { thankYouMessage.classList.remove('show'); }, 2000);
+}
+
+renderProducts();
+updateBalance();
+</script>
+
+</body>
+</html>
